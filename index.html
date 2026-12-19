@@ -154,6 +154,29 @@ dialog::backdrop { background: #26213173; }
   h2 { font-size: 29px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+.demo-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+.demo-link { display: inline-flex; align-items: center; gap: 6px; margin: 2px 5px 2px 0; padding: 5px 8px; min-height: 34px; border: 1px solid #d9cde3; border-radius: 7px; background: #fbf7fd; color: var(--purple-dark); font-size: 12px; font-weight: 700; }
+.demo-link:hover { background: var(--pale); }
+.demo-link span { font-size: 15px; line-height: 1; }
+#animation-dialog { width: min(575px, calc(100% - 24px)); }
+.demo-figure { margin-top: 14px; border: 1px solid #e4dad0; border-radius: 11px; background: #f6f0e8; overflow: hidden; }
+#animation-canvas { width: 100%; height: auto; display: block; }
+.demo-legend { display: flex; flex-wrap: wrap; gap: 5px 15px; padding: 7px 12px; border-top: 1px solid #e4dad0; font-size: 11px; color: var(--muted); }
+.demo-legend span { display: inline-flex; gap: 5px; align-items: center; }
+.demo-legend i { width: 14px; height: 4px; border-radius: 4px; }
+.demo-yarn { background: #8757a2; }
+.demo-new-yarn { background: #bd5a40; }
+.demo-hook { background: #55736b; }
+.demo-caption { margin-top: 12px; min-height: 106px; }
+.demo-caption h3 { margin: 0; font-size: 17px; line-height: 1.25; }
+.demo-caption p:last-child { margin-top: 4px; }
+.demo-controls { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; }
+.demo-controls .secondary { min-width: 44px; font-size: 18px; }
+@media (max-width: 420px) {
+  #animation-dialog { padding: 15px; }
+  .demo-caption { min-height: 120px; }
+}
 </style>
 </head>
 <body>
@@ -238,6 +261,31 @@ dialog::backdrop { background: #26213173; }
   <dialog id="patterns-dialog" aria-labelledby="patterns-title">
     <div class="card-heading"><div><h2 id="patterns-title">Escolha um desenho</h2><p>Seu progresso fica salvo em cada desenho.</p></div><form method="dialog"><button type="submit" class="secondary close" aria-label="Fechar">×</button></form></div>
     <div class="pattern-list" id="pattern-list"></div>
+  </dialog>
+
+  <dialog id="animation-dialog" aria-labelledby="animation-title">
+    <div class="card-heading">
+      <div><h2 id="animation-title"></h2><p id="animation-context"></p></div>
+      <form method="dialog"><button type="submit" class="secondary close" aria-label="Fechar animação">×</button></form>
+    </div>
+    <div class="demo-figure">
+      <canvas id="animation-canvas" width="860" height="424" aria-hidden="true"></canvas>
+      <div class="demo-legend">
+        <span><i class="demo-yarn"></i>Fio em uso</span>
+        <span id="animation-new-yarn" hidden><i class="demo-new-yarn"></i>Fio novo</span>
+        <span><i class="demo-hook"></i>Agulha</span>
+      </div>
+    </div>
+    <div class="demo-caption" aria-live="polite" aria-atomic="true">
+      <p class="step-tag" id="animation-count"></p>
+      <h3 id="animation-movement"></h3>
+      <p id="animation-instruction"></p>
+    </div>
+    <div class="demo-controls">
+      <button type="button" class="secondary" id="animation-prev" aria-label="Movimento anterior">←</button>
+      <button type="button" class="primary" id="animation-play">Reproduzir</button>
+      <button type="button" class="secondary" id="animation-next" aria-label="Próximo movimento">→</button>
+    </div>
   </dialog>
 
   <dialog id="restart-dialog" aria-labelledby="restart-title">
@@ -605,6 +653,7 @@ function renderStep() {
   const end = byId("advance");
   let content;
   let action;
+  let demos = [];
   if (step === 0) {
     const baseColor = colors[orderedRow(1)[0]].name;
     content = stepHeading("PREPARAÇÃO", "Faça a base") + `
@@ -617,6 +666,7 @@ function renderStep() {
         <option value="left" ${hand === "left" ? "selected" : ""}>esquerda</option>
       </select></label>`;
     action = "Terminei a base";
+    demos = [["knot", "Nó inicial"], ["chain", "Correntinha"]];
   } else if (step <= rows.length) {
     const ordered = orderedRow(step);
     const runs = colorRuns(ordered);
@@ -639,18 +689,24 @@ function renderStep() {
       <p class="step-intro"><strong>${width} pontos baixos</strong> no total.</p>
       <p class="note">${tips.join(" ")}</p>`;
     action = "Concluir carreira";
+    demos = [[step === 1 ? "first" : "single", "Ponto baixo"]];
+    if (runs.length > 1 || endsWithChange) demos.push(["color", "Troca de cor"]);
   } else if (step < total) {
     content = stepHeading("ACABAMENTO", "Arremate a peça") + `
       <ol class="steps"><li>Corte o fio deixando cerca de 15 cm.</li>
       <li>Puxe a ponta inteira pelo último laço e aperte delicadamente.</li>
       <li>Com uma agulha de tapeçaria, esconda todas as pontas por dentro dos pontos, indo e voltando por alguns deles.</li></ol>`;
     action = "Concluir projeto";
+    demos = [["finish", "Arremate"]];
   } else {
     content = stepHeading("PROJETO CONCLUÍDO", "Peça pronta!") +
       `<p class="step-intro">Você completou ${rows.length} carreiras em ponto baixo e arrematou seu desenho.</p>`;
     action = "Escolher outro desenho";
   }
-  byId("step-content").innerHTML = content;
+  byId("step-content").innerHTML = content + (demos.length
+    ? '<div class="demo-links" aria-label="Movimentos animados">' +
+      demos.map(([technique, label]) => demoButton(technique, label)).join("") + "</div>"
+    : "");
   byId("progress").max = total;
   byId("progress").value = completed;
   byId("progress-count").textContent = `${completed} de ${total} etapas`;
@@ -823,12 +879,411 @@ byId("restart-dialog").addEventListener("close", (event) => {
   save();
   setView("follow", true);
 });
+function demoButton(technique, label) {
+  return `<button type="button" class="demo-link" data-technique="${technique}"><span aria-hidden="true">▷</span> ${label}</button>`;
+}
+
+const lessonDemos = [
+  [],
+  [["knot", "Nó inicial"], ["chain", "Correntinha"]],
+  [["first", "Ponto baixo na correntinha"], ["single", "Ponto baixo nas carreiras seguintes"]],
+  [["color", "Troca de cor"]],
+  [["finish", "Arremate"]],
+];
 byId("lessons").innerHTML = lessons.map(({ title, body }, index) =>
-  `<details ${index === 0 ? "open" : ""}><summary>${title}</summary>${body}</details>`).join("");
+  `<details ${index === 0 ? "open" : ""}><summary>${title}</summary>${body}${lessonDemos[index].map(([technique, label]) =>
+    demoButton(technique, label)).join("")}</details>`).join("");
 
 renderHero();
 setView("follow");
 save();
+</script>
+<script>
+"use strict";
+
+(() => {
+  const dialog = document.getElementById("animation-dialog");
+  const inDemo = (name) => dialog.querySelector("#animation-" + name);
+  const canvas = inDemo("canvas");
+  const ctx = canvas.getContext("2d");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const yarn = "#8757a2";
+  const freshYarn = "#bd5a40";
+  const metal = "#55736b";
+  const regularPoint = [
+    ["Insira a agulha", "Passe a ponta da agulha por baixo das duas alças do V no topo do ponto."],
+    ["Puxe uma alça", "Pegue o fio do novelo com a ponta da agulha e puxe-o de volta pelo ponto."],
+    ["Pegue o fio outra vez", "Você tem duas alças na agulha. Lace o fio que vem do novelo novamente."],
+    ["Passe pelas duas alças", "Puxe o fio pelas duas alças. O ponto baixo está pronto e sobra uma alça na agulha."],
+  ];
+  const techniques = {
+    knot: {
+      title: "Nó inicial",
+      context: "Prepare a primeira alça antes das correntinhas.",
+      frames: [
+        ["Cruze o fio", "Faça uma argola cruzando o fio que vem do novelo sobre a ponta solta."],
+        ["Pesque uma alça", "Entre na argola e pegue uma dobra do fio que vem do novelo."],
+        ["Ajuste na agulha", "Puxe a dobra pela argola e ajuste o nó pela ponta solta. A alça deve deslizar na agulha."],
+      ],
+    },
+    chain: {
+      title: "Correntinha",
+      context: "O mesmo movimento faz a base e a correntinha de virada.",
+      frames: [
+        ["Comece com uma alça", "Segure a base da alça com a outra mão. Deixe a ponta da agulha livre."],
+        ["Lace o fio", "Passe o fio que vem do novelo por cima da ponta da agulha."],
+        ["Puxe pela alça", "Gire levemente a ponta da agulha para baixo e passe o fio pelo laço que já estava nela."],
+        ["Conte um novo V", "Um V se formou abaixo da agulha. Deixe a alça nova na agulha e repita."],
+      ],
+    },
+    first: {
+      title: "Ponto baixo na correntinha",
+      context: "Usado na primeira carreira, sobre a corrente de base.",
+      frames: [
+        ["Entre na segunda correntinha", "Conte a partir da agulha sem incluir a alça que está nela. Passe a ponta pela segunda correntinha."],
+        ...regularPoint.slice(1),
+      ],
+    },
+    single: {
+      title: "Ponto baixo",
+      context: "Usado a partir da segunda carreira, sobre os pontos da carreira anterior.",
+      frames: regularPoint,
+    },
+    color: {
+      title: "Troca de cor",
+      context: "A troca começa no último ponto da cor anterior.",
+      frames: [
+        ["Pare com duas alças", "Faça o último ponto da cor antiga até ficar com duas alças na agulha."],
+        ["Lace o fio novo", "Deixe o fio antigo de lado e pegue a nova cor. Se estiver começando um fio, deixe uma ponta para esconder."],
+        ["Puxe o fio novo pelas duas alças", "Feche o ponto com a nova cor. A alça que sobrou na agulha já está na cor do próximo ponto."],
+      ],
+    },
+    finish: {
+      title: "Arremate",
+      context: "Prenda a última alça e esconda a ponta dentro da peça.",
+      frames: [
+        ["Corte deixando uma ponta", "Depois do último ponto, corte o fio deixando cerca de 15 cm. Mantenha a alça na agulha."],
+        ["Puxe a ponta pelo laço", "Pegue a ponta solta com a agulha e passe o fio inteiro pela alça."],
+        ["Aperte e esconda a ponta", "Ajuste com delicadeza. Com uma agulha de tapeçaria, passe a ponta por dentro de vários pontos e volte por alguns deles."],
+      ],
+    },
+  };
+
+  // Each pose records the hook tip (x, y) and rotation in degrees.
+  const hooks = {
+    knot: [[198, 99, -14], [140, 102, 10], [179, 71, 1]],
+    chain: [[174, 81, 0], [128, 75, -8], [189, 83, 13], [174, 76, 0]],
+    stitch: [[165, 145, -33], [165, 88, 0], [124, 79, -8], [174, 75, 0]],
+    color: [[149, 88, 0], [117, 80, -6], [174, 75, 0]],
+    finish: [[174, 76, 0], [207, 62, -6], [252, 134, 8]],
+  };
+
+  let technique = "chain";
+  let index = 0;
+  let position = 0;
+  let playing = false;
+  let frameRequest = 0;
+  let nextAt = 0;
+
+  const lerp = (a, b, amount) => a + (b - a) * amount;
+
+  function stroke(color, width, draw) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    draw();
+    ctx.stroke();
+  }
+
+  function curve(color, width, x, y, ...points) {
+    stroke(color, width, () => {
+      ctx.moveTo(x, y);
+      for (let i = 0; i < points.length; i += 6) {
+        ctx.bezierCurveTo(...points.slice(i, i + 6));
+      }
+    });
+  }
+
+  function fabric(isChain, target) {
+    const thread = "#bca9ce";
+    if (!isChain) {
+      ctx.fillStyle = "#e8deed";
+      ctx.beginPath();
+      ctx.roundRect(92, 144, 245, 57, 12);
+      ctx.fill();
+      for (let y = 166; y <= 187; y += 20) {
+        for (let x = 105; x < 320; x += 26) {
+          stroke(thread, 3.6, () => {
+            ctx.moveTo(x, y);
+            ctx.quadraticCurveTo(x + 7, y + 11, x + 12, y + 12);
+            ctx.quadraticCurveTo(x + 16, y + 6, x + 24, y);
+          });
+        }
+      }
+    }
+    const last = isChain ? 205 : 309;
+    for (let x = 101; x <= last; x += 26) {
+      ctx.save();
+      ctx.translate(x, isChain ? 143 : 145);
+      ctx.rotate(isChain ? -0.24 : 0.08);
+      stroke(x === target ? yarn : thread, x === target ? 5 : 4, () => {
+        ctx.ellipse(0, 0, 13, isChain ? 6 : 7, 0, 0, Math.PI * 2);
+      });
+      ctx.restore();
+    }
+  }
+
+  function hook(x, y, degrees, opacity, needle = false) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(degrees * Math.PI / 180);
+    ctx.globalAlpha *= opacity;
+    stroke(metal, needle ? 4 : 6, () => {
+      if (needle) {
+        ctx.moveTo(2, 0);
+        ctx.lineTo(109, 0);
+        ctx.ellipse(115, 0, 6, 3, 0, Math.PI, Math.PI * 3);
+      } else {
+        ctx.moveTo(117, 0);
+        ctx.lineTo(16, 0);
+        ctx.bezierCurveTo(9, 0, 4, 3, 3, 8);
+        ctx.bezierCurveTo(2, 13, 10, 14, 12, 9);
+      }
+    });
+    if (!needle) {
+      stroke("#728d82", 11, () => {
+        ctx.moveTo(86, 0);
+        ctx.lineTo(135, 0);
+      });
+    }
+    ctx.restore();
+  }
+
+  function hookPoint(x, y, degrees, offset) {
+    const angle = degrees * Math.PI / 180;
+    return [x + offset * Math.cos(angle), y + offset * Math.sin(angle)];
+  }
+
+  function loop(x, y, anchorX, anchorY, color, side, alpha = 1) {
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    if (side === "back") {
+      curve(color, 5, anchorX, anchorY, anchorX + 14, anchorY - 13, x + 13, y + 12, x + 4, y - 10);
+      curve(color, 5, x + 4, y - 10, x, y - 16, x - 10, y - 11, x - 8, y - 2);
+    } else {
+      curve(color, 5, x - 8, y - 2, x - 7, y + 9, anchorX - 11, anchorY - 9, anchorX, anchorY);
+    }
+    ctx.restore();
+  }
+
+  function ribbon(color, x, y, caught, alternate = false) {
+    const endX = lerp(105, x + 6, caught);
+    const endY = lerp(alternate ? 89 : 61, y + 8, caught);
+    curve(color, 5, 26, alternate ? 89 : 44, 68, alternate ? 75 : 38, endX - 29, endY - 23, endX, endY);
+  }
+
+  function drawKnot(position, x, y, angle) {
+    const open = Math.min(position, 1);
+    const tight = Math.max(0, position - 1);
+    const size = lerp(30, 5, tight);
+    const cx = 161 + 30 * tight;
+    const cy = 127 - 4 * tight;
+    curve(yarn, 5, 113, 184, 133, 151, cx - 16, cy + 13, cx, cy);
+    curve(yarn, 5, cx, cy, cx + size * 1.8, cy - size * 1.5, cx - size * 1.8, cy - size * 1.5, cx, cy);
+    const bightX = lerp(cx, x + 6, open);
+    const bightY = lerp(cy, y + 8, open);
+    curve(yarn, 5, 42, 45, 89, 44, bightX - 25, bightY - 20, bightX, bightY);
+    const [lx, ly] = hookPoint(x, y, angle, 25);
+    if (open) loop(lx, ly, cx, cy, yarn, "back", open);
+    hook(x, y, angle, 1);
+    if (open) loop(lx, ly, cx, cy, yarn, "front", open);
+  }
+
+  function drawFinish(position, x, y, angle) {
+    fabric(false, -1);
+    const tight = Math.max(0, position - 1);
+    const [lx, ly] = hookPoint(x, y, angle, 29);
+    loop(lx, ly, 220, 145, yarn, "back", 1 - tight);
+    curve(yarn, 5, 220, 145, 198, 119, x - 32, y + 6, x + 6, y + 9);
+    curve(yarn, 5, x + 6, y + 9, x - 18, y - 9, 94 + 117 * tight, 54 + 110 * tight, 64 + 134 * tight, 64 + 108 * tight);
+    hook(x, y, angle, 1 - tight);
+    loop(lx, ly, 220, 145, yarn, "front", 1 - tight);
+    hook(140 + 43 * tight, 165 - 4 * tight, -8, tight, true);
+  }
+
+  function draw() {
+    if (!ctx) return;
+    const style = technique === "first" || technique === "single" ? "stitch" : technique;
+    const poses = hooks[style];
+    const left = Math.floor(position);
+    const right = Math.min(left + 1, poses.length - 1);
+    const fraction = position - left;
+    const [x, y, angle] = poses[left].map((value, axis) => lerp(value, poses[right][axis], fraction));
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.clearRect(0, 0, canvas.width / 2, canvas.height / 2);
+    ctx.save();
+    if (project().hand === "left") {
+      ctx.translate(430, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (style === "knot") {
+      drawKnot(position, x, y, angle);
+    } else if (style === "finish") {
+      drawFinish(position, x, y, angle);
+    } else {
+      const chain = style === "chain";
+      const color = style === "color";
+      if (!chain) fabric(technique === "first", style === "stitch" ? 179 : -1);
+      const passing = Math.max(0, position - (poses.length - 2));
+      if (chain) {
+        for (let i = -1; i < 4; i++) {
+          ctx.save();
+          if (i === -1) ctx.globalAlpha *= passing;
+          ctx.translate(236 + i * 20, 130 + i * 9);
+          ctx.rotate(0.4);
+          stroke(yarn, 4, () => ctx.ellipse(0, 0, 11, 5.5, 0, 0, Math.PI * 2));
+          ctx.restore();
+        }
+      }
+      const secondLoop = color ? 1 - passing : chain ? 0 : Math.min(position, 1) * (1 - passing);
+      const [oneX, oneY] = hookPoint(x, y, angle, 47);
+      const [twoX, twoY] = hookPoint(x, y, angle, 25);
+      const [newX, newY] = hookPoint(x, y, angle, 21);
+      const caught = style === "stitch" ? Math.min(position * 1.5, 1) : Math.min(position, 1);
+      if (color) {
+        curve(yarn, 5, 222, 143, 166, 164, 78, 181, 39, 160);
+        ribbon(freshYarn, x, y, caught, true);
+      } else {
+        ribbon(yarn, x, y, caught);
+      }
+      for (const side of ["back", "front"]) {
+        if (side === "front") hook(x, y, angle, 1);
+        loop(oneX, oneY, chain ? 226 : 213, chain ? 124 : 146, yarn, side, 1 - passing);
+        if (secondLoop > 0) loop(twoX, twoY, 179, 145, yarn, side, secondLoop);
+        if (passing > 0) loop(newX, newY, chain ? 226 : 201, chain ? lerp(124, 115, passing) : 136,
+          color ? freshYarn : yarn, side, passing);
+      }
+    }
+    ctx.restore();
+  }
+
+  function cancelFrame() {
+    if (frameRequest) cancelAnimationFrame(frameRequest);
+    frameRequest = 0;
+  }
+
+  function renderCaption() {
+    const frames = techniques[technique].frames;
+    const [title, instruction] = frames[index];
+    inDemo("count").textContent = `MOVIMENTO ${index + 1} DE ${frames.length}`;
+    inDemo("movement").textContent = title;
+    inDemo("instruction").textContent = instruction;
+    inDemo("prev").disabled = index === 0;
+    inDemo("next").disabled = index === frames.length - 1;
+    renderPlay();
+  }
+
+  function renderPlay() {
+    inDemo("play").textContent = playing
+      ? "Pausar"
+      : index === techniques[technique].frames.length - 1 ? "Rever animação" : "Reproduzir";
+  }
+
+  function animateTo(target, after) {
+    cancelFrame();
+    if (reducedMotion.matches || target === position) {
+      position = target;
+      draw();
+      after?.();
+      return;
+    }
+    const start = position;
+    const started = performance.now();
+    function tick(now) {
+      const progress = Math.min(1, (now - started) / 650);
+      position = lerp(start, target, progress * progress * (3 - 2 * progress));
+      draw();
+      if (progress < 1) {
+        frameRequest = requestAnimationFrame(tick);
+      } else {
+        frameRequest = 0;
+        after?.();
+      }
+    }
+    frameRequest = requestAnimationFrame(tick);
+  }
+
+  function go(target, after) {
+    index = target;
+    renderCaption();
+    animateTo(target, after);
+  }
+
+  function followSequence() {
+    if (!playing) return;
+    if (index === techniques[technique].frames.length - 1) {
+      playing = false;
+      renderPlay();
+      return;
+    }
+    nextAt = performance.now() + 2300;
+    function wait(now) {
+      if (now >= nextAt) go(index + 1, followSequence);
+      else frameRequest = requestAnimationFrame(wait);
+    }
+    frameRequest = requestAnimationFrame(wait);
+  }
+
+  function stop() {
+    cancelFrame();
+    playing = false;
+    renderPlay();
+  }
+
+  document.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-technique]");
+    if (!trigger || !Object.hasOwn(techniques, trigger.dataset.technique)) return;
+    technique = trigger.dataset.technique;
+    index = 0;
+    position = 0;
+    const demo = techniques[technique];
+    inDemo("title").textContent = demo.title;
+    inDemo("context").textContent = demo.context;
+    inDemo("new-yarn").hidden = technique !== "color";
+    renderCaption();
+    draw();
+    dialog.showModal();
+  });
+
+  inDemo("play").addEventListener("click", () => {
+    if (playing) {
+      stop();
+      return;
+    }
+    playing = true;
+    if (index === techniques[technique].frames.length - 1) {
+      index = 0;
+      position = 0;
+      renderCaption();
+      draw();
+    } else {
+      renderPlay();
+    }
+    animateTo(index, followSequence);
+  });
+
+  for (const [name, direction] of [["prev", -1], ["next", 1]]) {
+    inDemo(name).addEventListener("click", () => {
+      const destination = inDemo(name);
+      stop();
+      go(index + direction);
+      if (destination.disabled) inDemo("play").focus();
+    });
+  }
+  dialog.addEventListener("close", stop);
+})();
 </script>
 </body>
 </html>
