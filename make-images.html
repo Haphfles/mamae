@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><!-- Renders the pieces with no background. ?i=0..7&k=lit (gallery), k=flat (colour for the floating cloth) or k=normal (its surface, shared by all) -->
+<style>body{margin:0}canvas{display:block}</style><canvas id="c"></canvas><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script type="module">
+import * as THREE from 'three';import {createStudio} from './studio.js';import {Work,yarnMaterial} from './stitch.js';import {PICTURES,YARNS,drawPicture,toStitches} from './pictures.js';
+const q=new URLSearchParams(location.search),k=q.get('k'),S=1024,st=createStudio(document.getElementById('c')),{R,scene,engine}=st,yarn=yarnMaterial(engine),w=new Work(st,yarn),p=PICTURES[+q.get('i')];
+w.load(toStitches(drawPicture(p),24,{tidy:false}),YARNS.map(y=>y.hex),1);w.show(w.total);w.ball.visible=false;const s=3.2/24;w.rig.scale.setScalar(s);w.rig.position.set(0,.3*s,.012);
+st.apply({light:'day',bg:'#ffffff',exp:1.12,contact:0,tint:0,angle:0});st.floor.visible=false;scene.background=null;R.setClearColor(0,0);R.setPixelRatio(1);R.setSize(S,S);
+if(k!=='lit'){R.toneMapping=THREE.NoToneMapping;w.rig.traverse(o=>{if(!o.isMesh)return;const c=o.isInstancedMesh?null:o.material.color.clone();o.material=k==='flat'?new THREE.MeshBasicMaterial({map:yarn.map,vertexColors:true}):new THREE.MeshNormalMaterial({normalMap:yarn.normalMap});if(c&&k==='flat')o.material.color.copy(c);});}
+const cam=new THREE.OrthographicCamera(-1.92,1.92,1.92,-1.92,.1,30);cam.position.set(0,12,0);cam.up.set(0,0,-1);cam.lookAt(0,0,0);if(k==='normal')R.outputColorSpace=THREE.LinearSRGBColorSpace;
+window.png=()=>{R.render(scene,cam);return R.domElement.toDataURL('image/png');};R.render(scene,cam);window.done=1;</script>
